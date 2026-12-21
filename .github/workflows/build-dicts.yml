@@ -27,7 +27,7 @@ jobs:
           python3 src/build_wikidata.py --category anime --limit 5000 --out dist/wikidata_anime.tsv
           python3 src/build_wikidata.py --category artists --limit 5000 --out dist/wikidata_artists.tsv
           python3 src/build_wikidata.py --category it_terms --limit 5000 --out dist/wikidata_it_terms.tsv
-          python3 src/build_postal.py --out dist/postal_jp.tsv
+          python3 src/build_postal.py --out dist/postal_jp.tsv || echo "::warning::postal_jp skipped (upstream unavailable)"
           gzip -k dist/*.tsv
 
       - name: Publish to GitHub Releases (latest)
