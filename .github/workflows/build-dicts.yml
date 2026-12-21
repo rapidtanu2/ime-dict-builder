@@ -1,0 +1,44 @@
+name: Build and Release Addon Dictionaries
+
+on:
+  schedule:
+    - cron: '0 18 * * 0' # 毎週日曜 18:00 UTC (月曜 03:00 JST)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Build dictionaries
+        run: |
+          mkdir -p dist
+          python3 src/build_wikidata.py --category anime --limit 5000 --out dist/wikidata_anime.tsv
+          python3 src/build_wikidata.py --category artists --limit 5000 --out dist/wikidata_artists.tsv
+          python3 src/build_wikidata.py --category it_terms --limit 5000 --out dist/wikidata_it_terms.tsv
+          python3 src/build_postal.py --out dist/postal_jp.tsv
+          gzip -k dist/*.tsv
+
+      - name: Publish to GitHub Releases (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Addon Dictionaries
+          files: |
+            dist/*.tsv
+            dist/*.tsv.gz
+          body: |
+            自動生成されたアドオン辞書データです。
+            - `wikidata_*.tsv`: Wikidata (CC0 1.0) 由来
+            - `postal_jp.tsv`: 日本郵便 公式CSV（著作権主張なし）由来
