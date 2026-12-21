@@ -21,6 +21,7 @@ Google 日本語入力 / Mozc / TANUKI 互換の UTF-8 TSV 形式：
 | スクリプト | データソース | ライセンス | 用途 |
 | :--- | :--- | :--- | :--- |
 | `src/build_wikidata.py` | Wikidata SPARQL | CC0 1.0 | アニメ作品・IT用語・アーティスト等の読み付き語彙 |
+| `src/build_english_reading_it.py` | Wikidata SPARQL + シード用語 | CC0 1.0 / MIT | IT・AI・開発用語のカタカナ読み → 英字変換辞書 |
 | `src/build_postal.py` | 日本郵便 公式 CSV (`utf_ken_all.zip`) | 著作権主張なし | 7桁郵便番号 → 住所変換辞書 |
 | `src/commoncrawl_titles_poc.py` | Common Crawl（実験用） | — | 直接スクレイピングなしの `<title>` 抽出検証 |
 
