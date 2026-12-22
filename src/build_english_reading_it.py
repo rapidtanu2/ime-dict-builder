@@ -69,12 +69,31 @@ CURATED_ENGLISH_IT_TERMS: List[Tuple[List[str], List[str]]] = [
     (["じぇいそん"], ["JSON"]),
     (["やむる"], ["YAML"]),
     (["とむる"], ["TOML"]),
+    (["まりあでぃーびー"], ["MariaDB"]),
+    (["まいえすきゅーえる"], ["MySQL"]),
+    (["ぽすとぐれすきゅーえる", "ぽすぐれ"], ["PostgreSQL"]),
+    (["えすきゅーらいと"], ["SQLite"]),
+    (["れでぃす"], ["Redis"]),
+    (["もんごでぃーびー"], ["MongoDB"]),
+    (["えすきゅーえる"], ["SQL"]),
+    (["のーえすきゅーえる"], ["NoSQL"]),
+    (["えんじんえっくす"], ["Nginx"]),
+    (["あぱっち"], ["Apache"]),
+    (["ぐらふきゅーえる"], ["GraphQL"]),
+    (["ふぁすとえーぴーあい"], ["FastAPI"]),
+    (["じゃんご"], ["Django"]),
+    (["でーたべーす"], ["database"]),
+    (["えーぴーあい"], ["API"]),
+    (["どっかーこんぽーず"], ["Docker Compose"]),
 ]
 
 WIKIDATA_TECH_CLASSES = (
-    "wd:Q7397",   # ソフトウェア
-    "wd:Q9143",   # プログラミング言語
-    "wd:Q11660",  # 人工知能
+    "wd:Q7397",     # ソフトウェア
+    "wd:Q9143",     # プログラミング言語
+    "wd:Q11660",    # 人工知能
+    "wd:Q176165",   # 関係データベース管理システム (RDBMS)
+    "wd:Q9135",     # オペレーティングシステム (OS)
+    "wd:Q1330336",  # Web フレームワーク
 )
 
 
@@ -145,9 +164,12 @@ def fetch_wikidata_english_it(limit: int = 1000) -> List[DictEntry]:
                 "Accept": "application/sparql-results+json",
             },
         )
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        entries.extend(parse_wikidata_bindings(data.get("results", {}).get("bindings", [])))
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            entries.extend(parse_wikidata_bindings(data.get("results", {}).get("bindings", [])))
+        except Exception as exc:
+            print(f"[warn] Wikidata fetch skipped for {cls}: {exc}", file=sys.stderr)
     return entries
 
 

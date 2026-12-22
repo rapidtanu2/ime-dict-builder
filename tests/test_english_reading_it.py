@@ -20,6 +20,9 @@ class TestEnglishReadingIt(unittest.TestCase):
         self.assertIn(("あんちぐらびてぃ", "antigravity"), pairs)
         self.assertIn(("じぇみに", "Gemini"), pairs)
         self.assertIn(("くろーど", "Claude"), pairs)
+        self.assertIn(("まりあでぃーびー", "MariaDB"), pairs)
+        self.assertIn(("ぽすぐれ", "PostgreSQL"), pairs)
+        self.assertIn(("れでぃす", "Redis"), pairs)
 
     def test_parse_wikidata_bindings_converts_katakana_label_and_p1814(self):
         bindings = [
