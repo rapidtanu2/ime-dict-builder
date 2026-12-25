@@ -43,4 +43,5 @@ jobs:
           body: |
             自動生成されたアドオン辞書データです。
             - `wikidata_*.tsv`: Wikidata (CC0 1.0) 由来
+            - `english_reading_it.tsv`: Wikidata (CC0 1.0) / 日本語版 Wikipedia (CC BY-SA 4.0) / シード用語由来
             - `postal_jp.tsv`: 日本郵便 公式CSV（著作権主張なし）由来

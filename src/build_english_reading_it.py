@@ -21,6 +21,7 @@ from common import (  # noqa: E402
 USER_AGENT = "ime-dict-builder/0.1 (https://github.com/rapidtanu2/ime-dict-builder)"
 _ASCII_WORD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._+/\-]*[A-Za-z0-9+]$|^[A-Za-z0-9]$")
 _KATAKANA_ONLY_RE = re.compile(r"^[ァ-ヶー・　 ]+$")
+_KATAKANA_REDIRECT_RE = re.compile(r"^[ァ-ヶー]{2,30}$")
 
 # Wikidata に P1814 / カタカナラベルが未整備な最新 AI・クラウド・開発用語のシード辞書
 CURATED_ENGLISH_IT_TERMS: List[Tuple[List[str], List[str]]] = [
@@ -110,6 +111,27 @@ WIKIDATA_TECH_CLASSES = (
     "wd:Q1330336",  # Web フレームワーク
 )
 
+WIKIPEDIA_IT_CATEGORIES = (
+    "Category:UNIX",
+    "Category:Linux",
+    "Category:コンピュータネットワーク",
+    "Category:インターネット",
+    "Category:Web技術",
+    "Category:プログラミング言語",
+    "Category:ソフトウェア",
+    "Category:データベース",
+    "Category:クラウドコンピューティング",
+    "Category:人工知能",
+    "Category:情報セキュリティ",
+)
+
+_WIKI_EN_LEAD_KATA_RE = re.compile(
+    r"^([A-Za-z0-9][A-Za-z0-9 ._+/\-]{1,35}?)\s*[（(]\s*([ァ-ヶー・]{2,30})(?:\s*[、,・/）)]|$)"
+)
+_WIKI_KATA_LEAD_EN_RE = re.compile(
+    r"[（(]\s*(?:英語\s*[:：]\s*)?([A-Za-z][A-Za-z0-9 ._+/\-]{1,30})(?:\s*[、,・/）)]|$)"
+)
+
 
 def build_curated_entries() -> List[DictEntry]:
     """シード収録された最新 IT・AI 用語から辞書エントリを生成する."""
@@ -187,18 +209,137 @@ def fetch_wikidata_english_it(limit: int = 1000) -> List[DictEntry]:
     return entries
 
 
+def _is_valid_english_it_word(word: str) -> bool:
+    return (
+        bool(word)
+        and len(word) >= 2
+        and not word.startswith("Q")
+        and bool(_ASCII_WORD_RE.match(word))
+        and any(ch.isalpha() for ch in word)
+    )
+
+
+def parse_wikipedia_pages(pages: Iterable[Dict[str, object]]) -> List[DictEntry]:
+    """日本語版 Wikipedia の記事冒頭・リダイレクトから (読み, 英字IT語, 名詞) を抽出する."""
+    entries: List[DictEntry] = []
+    for page in pages:
+        raw_title = str(page.get("title") or "")
+        title_clean = clean_word_label(raw_title)
+        extract = str(page.get("extract") or "").strip()
+        head = extract.splitlines()[0][:200] if extract else ""
+        redirects = page.get("redirects") or []
+
+        if _is_valid_english_it_word(title_clean):
+            word = title_clean
+            lead_m = _WIKI_EN_LEAD_KATA_RE.match(head)
+            if lead_m:
+                lead_word = clean_word_label(lead_m.group(1))
+                if _is_valid_english_it_word(lead_word) and lead_word.lower() == title_clean.lower():
+                    word = lead_word
+                reading = normalize_reading(lead_m.group(2))
+                if is_valid_reading(reading) and len(reading) >= 2:
+                    entries.append((reading, word, "名詞"))
+
+            if isinstance(redirects, list):
+                for rd in redirects:
+                    if not isinstance(rd, dict):
+                        continue
+                    rd_clean = clean_word_label(str(rd.get("title") or ""))
+                    if rd_clean and _KATAKANA_REDIRECT_RE.match(rd_clean):
+                        reading = normalize_reading(rd_clean)
+                        if is_valid_reading(reading) and len(reading) >= 2:
+                            entries.append((reading, word, "名詞"))
+        elif title_clean and _KATAKANA_ONLY_RE.match(title_clean):
+            reading = normalize_reading(title_clean)
+            if is_valid_reading(reading) and len(reading) >= 2:
+                en_m = _WIKI_KATA_LEAD_EN_RE.search(head)
+                if en_m:
+                    en_word = clean_word_label(en_m.group(1))
+                    if _is_valid_english_it_word(en_word):
+                        entries.append((reading, en_word, "名詞"))
+    return entries
+
+
+def fetch_wikipedia_english_it(limit: int = 1000) -> List[DictEntry]:
+    """日本語版 Wikipedia の IT 系カテゴリから英字 IT 用語とカタカナ読みを収集する."""
+    titles: List[str] = []
+    seen_titles = set()
+    per_cat = max(50, limit // len(WIKIPEDIA_IT_CATEGORIES))
+
+    for cat in WIKIPEDIA_IT_CATEGORIES:
+        if len(titles) >= limit:
+            break
+        url = "https://ja.wikipedia.org/w/api.php?" + urllib.parse.urlencode(
+            {
+                "action": "query",
+                "format": "json",
+                "list": "categorymembers",
+                "cmtitle": cat,
+                "cmnamespace": 0,
+                "cmtype": "page",
+                "cmlimit": min(500, per_cat),
+            }
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            for item in data.get("query", {}).get("categorymembers", []):
+                t = item.get("title", "")
+                if not t or t in seen_titles:
+                    continue
+                clean_t = clean_word_label(t)
+                if _is_valid_english_it_word(clean_t) or (
+                    clean_t and _KATAKANA_ONLY_RE.match(clean_t)
+                ):
+                    seen_titles.add(t)
+                    titles.append(t)
+                    if len(titles) >= limit:
+                        break
+        except Exception as exc:
+            print(f"[warn] Wikipedia category fetch skipped for {cat}: {exc}", file=sys.stderr)
+
+    entries: List[DictEntry] = []
+    for i in range(0, len(titles), 50):
+        batch = titles[i : i + 50]
+        url = "https://ja.wikipedia.org/w/api.php?" + urllib.parse.urlencode(
+            {
+                "action": "query",
+                "format": "json",
+                "titles": "|".join(batch),
+                "prop": "extracts|redirects",
+                "exintro": 1,
+                "explaintext": 1,
+                "rdlimit": 50,
+            }
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            pages = data.get("query", {}).get("pages", {}).values()
+            entries.extend(parse_wikipedia_pages(pages))
+        except Exception as exc:
+            print(f"[warn] Wikipedia pages fetch skipped: {exc}", file=sys.stderr)
+    return entries
+
+
 def build_dictionary(
     out_path: Path,
     limit: int = 3000,
     no_network: bool = False,
 ) -> int:
-    """キュレーション用語と Wikidata 収集用語を統合して TSV を生成する."""
+    """キュレーション用語・Wikidata・Wikipedia IT用語を統合して TSV を生成する."""
     entries = build_curated_entries()
     if not no_network:
         try:
             entries.extend(fetch_wikidata_english_it(limit=limit))
         except Exception as exc:
             print(f"[warn] Wikidata fetch skipped: {exc}", file=sys.stderr)
+        try:
+            entries.extend(fetch_wikipedia_english_it(limit=min(limit, 1500)))
+        except Exception as exc:
+            print(f"[warn] Wikipedia fetch skipped: {exc}", file=sys.stderr)
     return write_tsv(entries, out_path)
 
 

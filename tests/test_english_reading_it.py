@@ -9,6 +9,7 @@ from build_english_reading_it import (  # noqa: E402
     build_curated_entries,
     build_dictionary,
     parse_wikidata_bindings,
+    parse_wikipedia_pages,
 )
 
 
@@ -47,6 +48,30 @@ class TestEnglishReadingIt(unittest.TestCase):
         self.assertIn(("くーばねてぃす", "Kubernetes"), pairs)
         self.assertIn(("どっかー", "Docker"), pairs)
         self.assertFalse(any(w == "Japanese Word" for _, w in pairs))
+
+    def test_parse_wikipedia_pages_extracts_katakana_lead_and_redirects(self):
+        pages = [
+            {
+                "title": "CURL",
+                "extract": "cURL（カール）は、さまざまなプロトコルを用いてデータを転送するツールである。",
+                "redirects": [{"title": "カール"}],
+            },
+            {
+                "title": "Systemd",
+                "extract": "systemdはLinuxディストリビューションのシステム管理を担うソフトウェア群。",
+                "redirects": [{"title": "システムディー"}],
+            },
+            {
+                "title": "コンテナ仮想化 (ソフトウェア)",
+                "extract": "コンテナ仮想化は軽量な仮想化技術。",
+                "redirects": [],
+            },
+        ]
+        entries = parse_wikipedia_pages(pages)
+        pairs = {(r, w) for r, w, _ in entries}
+        self.assertIn(("かーる", "cURL"), pairs)
+        self.assertIn(("しすてむでぃー", "Systemd"), pairs)
+        self.assertFalse(any(w == "コンテナ仮想化" for _, w in pairs))
 
     def test_build_dictionary_offline_writes_valid_tsv(self):
         with tempfile.TemporaryDirectory() as tmpdir:
