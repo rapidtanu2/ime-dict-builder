@@ -29,7 +29,11 @@ jobs:
           python3 src/build_wikidata.py --category it_terms --limit 5000 --out dist/wikidata_it_terms.tsv
           python3 src/build_english_reading_it.py --limit 5000 --out dist/english_reading_it.tsv
           python3 src/build_kaomoji_emoji.py --out dist/kaomoji_emoji.tsv
+          python3 src/build_musicbrainz.py --limit 3000 --out dist/musicbrainz_artists.tsv || echo "::warning::musicbrainz_artists skipped (upstream unavailable)"
+          python3 src/build_madb.py --limit 3000 --out dist/madb_works.tsv || echo "::warning::madb_works skipped (upstream unavailable)"
+          python3 src/build_wikipedia_general.py --limit 5000 --out dist/wikipedia_general.tsv || echo "::warning::wikipedia_general skipped (upstream unavailable)"
           python3 src/build_postal.py --out dist/postal_jp.tsv || echo "::warning::postal_jp skipped (upstream unavailable)"
+          python3 src/generate_notice.py --dist-dir dist --out dist/NOTICE.md
           gzip -k dist/*.tsv
 
       - name: Publish to GitHub Releases (latest)
@@ -40,8 +44,13 @@ jobs:
           files: |
             dist/*.tsv
             dist/*.tsv.gz
+            dist/NOTICE.md
           body: |
-            自動生成されたアドオン辞書データです。
+            自動生成されたアドオン辞書データです。各データのライセンス・帰属表記の詳細は同梱の `NOTICE.md` を参照してください。
             - `wikidata_*.tsv`: Wikidata (CC0 1.0) 由来
+            - `musicbrainz_artists.tsv`: MusicBrainz (CC0 1.0) 由来
+            - `madb_works.tsv`: 文化庁 メディア芸術データベース (CC BY 4.0) 由来
+            - `wikipedia_general.tsv`: 日本語版 Wikipedia 公式ダンプ (CC BY-SA 4.0) 由来
             - `english_reading_it.tsv`: Wikidata (CC0 1.0) / 日本語版 Wikipedia (CC BY-SA 4.0) / シード用語由来
+            - `kaomoji_emoji.tsv`: Unicode CLDR / シード顔文字由来
             - `postal_jp.tsv`: 日本郵便 公式CSV（著作権主張なし）由来
