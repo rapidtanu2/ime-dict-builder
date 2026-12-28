@@ -58,6 +58,12 @@ KNOWN_SOURCES: Dict[str, SourceMeta] = {
         attribution="Wikidata contributors, Wikipedia contributors, ime-dict-builder contributors",
         source_url="https://github.com/rapidtanu2/ime-dict-builder",
     ),
+    "brands_companies.tsv": SourceMeta(
+        source_name="Wikidata (日本企業・ブランド) / シード語彙",
+        license_name="CC0 1.0 / MIT",
+        attribution="Wikidata contributors, ime-dict-builder contributors",
+        source_url="https://github.com/rapidtanu2/ime-dict-builder",
+    ),
     "kaomoji_emoji.tsv": SourceMeta(
         source_name="Unicode CLDR / シード顔文字",
         license_name="Unicode License v3 / MIT",
