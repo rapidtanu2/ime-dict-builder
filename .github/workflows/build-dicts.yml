@@ -29,6 +29,10 @@ jobs:
           python3 src/build_wikidata.py --category it_terms --limit 5000 --out dist/wikidata_it_terms.tsv
           python3 src/build_english_reading_it.py --limit 5000 --out dist/english_reading_it.tsv
           python3 src/build_brands_companies.py --limit 3000 --out dist/brands_companies.tsv || echo "::warning::brands_companies skipped (upstream unavailable)"
+          python3 src/build_stations_landmarks.py --limit 5000 --out dist/stations_landmarks.tsv || echo "::warning::stations_landmarks skipped (upstream unavailable)"
+          python3 src/build_daily_abbreviations.py --limit 3000 --out dist/daily_abbreviations.tsv
+          python3 src/build_vehicles.py --limit 3000 --out dist/vehicles.tsv || echo "::warning::vehicles skipped (upstream unavailable)"
+          python3 src/build_wikipedia_popular.py --limit 500 --out dist/wikipedia_popular.tsv || echo "::warning::wikipedia_popular skipped (upstream unavailable)"
           python3 src/build_kaomoji_emoji.py --out dist/kaomoji_emoji.tsv
           python3 src/build_musicbrainz.py --limit 3000 --out dist/musicbrainz_artists.tsv || echo "::warning::musicbrainz_artists skipped (upstream unavailable)"
           python3 src/build_madb.py --limit 3000 --out dist/madb_works.tsv || echo "::warning::madb_works skipped (upstream unavailable)"
@@ -54,5 +58,9 @@ jobs:
             - `wikipedia_general.tsv`: 日本語版 Wikipedia 公式ダンプ (CC BY-SA 4.0) 由来
             - `english_reading_it.tsv`: Wikidata (CC0 1.0) / 日本語版 Wikipedia (CC BY-SA 4.0) / シード用語由来
             - `brands_companies.tsv`: Wikidata (CC0 1.0) / シード企業・ブランド用語由来
+            - `stations_landmarks.tsv`: Wikidata (CC0 1.0) / シード鉄道駅・ランドマーク由来
+            - `daily_abbreviations.tsv`: シード日常英字略語由来 (MIT)
+            - `vehicles.tsv`: Wikidata (CC0 1.0) / シード自動車用語由来
+            - `wikipedia_popular.tsv`: Wikimedia Pageviews (CC0 1.0) / 日本語版 Wikipedia (CC BY-SA 4.0) 由来
             - `kaomoji_emoji.tsv`: Unicode CLDR / シード顔文字由来
             - `postal_jp.tsv`: 日本郵便 公式CSV（著作権主張なし）由来

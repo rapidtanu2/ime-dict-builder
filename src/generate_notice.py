@@ -64,6 +64,30 @@ KNOWN_SOURCES: Dict[str, SourceMeta] = {
         attribution="Wikidata contributors, ime-dict-builder contributors",
         source_url="https://github.com/rapidtanu2/ime-dict-builder",
     ),
+    "stations_landmarks.tsv": SourceMeta(
+        source_name="Wikidata (日本の鉄道駅・空港・路線) / シード語彙",
+        license_name="CC0 1.0 / MIT",
+        attribution="Wikidata contributors, ime-dict-builder contributors",
+        source_url="https://github.com/rapidtanu2/ime-dict-builder",
+    ),
+    "daily_abbreviations.tsv": SourceMeta(
+        source_name="シード日常英字略語",
+        license_name="MIT",
+        attribution="ime-dict-builder contributors",
+        source_url="https://github.com/rapidtanu2/ime-dict-builder",
+    ),
+    "vehicles.tsv": SourceMeta(
+        source_name="Wikidata (自動車メーカー・車種) / シード語彙",
+        license_name="CC0 1.0 / MIT",
+        attribution="Wikidata contributors, ime-dict-builder contributors",
+        source_url="https://github.com/rapidtanu2/ime-dict-builder",
+    ),
+    "wikipedia_popular.tsv": SourceMeta(
+        source_name="Wikimedia Pageviews / 日本語版 Wikipedia",
+        license_name="CC0 1.0 / CC BY-SA 4.0",
+        attribution="Wikimedia Foundation, Wikipedia contributors",
+        source_url="https://ja.wikipedia.org/",
+    ),
     "kaomoji_emoji.tsv": SourceMeta(
         source_name="Unicode CLDR / シード顔文字",
         license_name="Unicode License v3 / MIT",
