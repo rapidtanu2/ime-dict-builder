@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from build_daily_abbreviations import build_daily_abbreviations  # noqa: E402
-from build_stations_landmarks import build_stations_landmarks  # noqa: E402
+from build_stations_landmarks import build_stations_landmarks, strip_railway_company_prefix  # noqa: E402
 from build_vehicles import build_vehicles  # noqa: E402
 from build_wikipedia_popular import build_entries_from_extracts  # noqa: E402
 
@@ -15,6 +15,10 @@ class TestNewDictionaries(unittest.TestCase):
         pairs = {(reading, word) for reading, word, _ in entries}
         self.assertIn(("にしなかじまみなみがた", "西中島南方"), pairs)
         self.assertIn(("かんさいくうこう", "関西国際空港"), pairs)
+        self.assertEqual("新大阪駅", strip_railway_company_prefix("JR西日本新大阪駅"))
+        self.assertEqual("新宿駅", strip_railway_company_prefix("東京メトロ新宿駅"))
+        self.assertEqual("十三駅", strip_railway_company_prefix("阪急十三駅"))
+        self.assertEqual("御堂筋線", strip_railway_company_prefix("御堂筋線"))
 
     def test_daily_abbreviations(self) -> None:
         entries = build_daily_abbreviations(limit=500)
