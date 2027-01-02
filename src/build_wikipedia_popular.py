@@ -7,13 +7,12 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_wikipedia_general import extract_reading_from_abstract  # noqa: E402
-from common import DictEntry, clean_word_label, write_tsv  # noqa: E402
+from common import USER_AGENT, DictEntry, clean_word_label, write_tsv  # noqa: E402
 
-USER_AGENT = "ime-dict-builder/0.1 (https://github.com/rapidtanu2/ime-dict-builder)"
 SKIP_PREFIXES = ("Wikipedia:", "Portal:", "Help:", "Template:", "Category:", "File:", "Special:", "特別:", "メインページ")
 
 

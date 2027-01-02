@@ -13,14 +13,13 @@ from pathlib import Path
 from typing import Callable, Dict, List, NamedTuple, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DictEntry, write_tsv  # noqa: E402
+from common import USER_AGENT, DictEntry, write_tsv  # noqa: E402
 from commoncrawl_titles_poc import (  # noqa: E402
     HTML_TITLE_RE,
     decompress_partial_gzip,
     parse_dict_title,
 )
 
-USER_AGENT = "ime-dict-builder/0.1 (https://github.com/rapidtanu2/ime-dict-builder)"
 COMMONCRAWL_DATA_BASE = "https://data.commoncrawl.org"
 DEFAULT_CRAWL = "CC-MAIN-2024-51"
 
@@ -28,8 +27,6 @@ TARGET_DOMAINS: Dict[str, Tuple[str, str]] = {
     "nicovideo": ("dic.nicovideo.jp", "a/"),
     "pixiv": ("dic.pixiv.net", "a/"),
 }
-
-RangeFetcher = Callable[[str, int, int], bytes]
 
 
 class ClusterEntry(NamedTuple):

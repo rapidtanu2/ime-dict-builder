@@ -104,12 +104,14 @@ SEED_BRANDS_COMPANIES: List[Tuple[str, str]] = [
     ("しまむら", "しまむら"),
     ("にしまつや", "西松屋"),
     ("かれん", "KAREN"),
-    ("無印", "MUJI"),
+    ("むじるし", "MUJI"),
 ]
 
 
 def fetch_wikidata_jp_companies(limit: int = 2000) -> List[DictEntry]:
     """Wikidata SPARQL (CC0) から日本企業・ブランドの読み付き表記を取得する."""
+    from common import fetch_wikidata_sparql, parse_wikidata_yomi_bindings
+
     sparql = f"""
     SELECT ?itemLabel ?yomi WHERE {{
       ?item wdt:P17 wd:Q17 .
@@ -119,32 +121,7 @@ def fetch_wikidata_jp_companies(limit: int = 2000) -> List[DictEntry]:
     }}
     LIMIT {limit}
     """
-    url = "https://query.wikidata.org/sparql?" + urllib.parse.urlencode(
-        {"query": sparql, "format": "json"}
-    )
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "application/sparql-results+json",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-
-    entries: List[DictEntry] = []
-    for row in data.get("results", {}).get("bindings", []):
-        raw_label = row.get("itemLabel", {}).get("value", "")
-        raw_yomi = row.get("yomi", {}).get("value", "")
-        if not raw_label or raw_label.startswith("Q"):
-            continue
-
-        word = clean_word_label(raw_label)
-        reading = normalize_reading(raw_yomi)
-        if not word or not is_valid_reading(reading):
-            continue
-        entries.append((reading, word, "名詞"))
-    return entries
+    return parse_wikidata_yomi_bindings(fetch_wikidata_sparql(sparql))
 
 
 def build_brands_companies(limit: int = 3000, skip_remote: bool = False) -> List[DictEntry]:

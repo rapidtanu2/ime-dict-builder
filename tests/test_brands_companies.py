@@ -15,6 +15,7 @@ class TestBrandsCompanies(unittest.TestCase):
         self.assertIn(("じんず", "JINS"), pairs)
         self.assertIn(("ゆにくろ", "UNIQLO"), pairs)
         self.assertIn(("じーゆー", "GU"), pairs)
+        self.assertIn(("むじるし", "MUJI"), pairs)
 
     def test_write_tsv_roundtrip(self) -> None:
         entries = build_brands_companies(limit=500, skip_remote=True)

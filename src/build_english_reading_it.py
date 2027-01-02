@@ -7,18 +7,19 @@ import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (  # noqa: E402
+    USER_AGENT,
     DictEntry,
     clean_word_label,
+    fetch_wikidata_sparql,
     is_valid_reading,
+    is_wikidata_qid,
     normalize_reading,
     write_tsv,
 )
-
-USER_AGENT = "ime-dict-builder/0.1 (https://github.com/rapidtanu2/ime-dict-builder)"
 _ASCII_WORD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._+/\-]*[A-Za-z0-9+]$|^[A-Za-z0-9]$")
 _KATAKANA_ONLY_RE = re.compile(r"^[ァ-ヶー・　 ]+$")
 _KATAKANA_REDIRECT_RE = re.compile(r"^[ァ-ヶー]{2,30}$")
@@ -157,7 +158,7 @@ def parse_wikidata_bindings(bindings: Iterable[Dict[str, Dict[str, str]]]) -> Li
         raw_ja = (row.get("jaLabel") or {}).get("value", "")
 
         word = clean_word_label(raw_en)
-        if not word or word.startswith("Q") or not _ASCII_WORD_RE.match(word):
+        if not word or is_wikidata_qid(word) or not _ASCII_WORD_RE.match(word):
             continue
         if not any(ch.isalpha() for ch in word):
             continue
@@ -181,29 +182,19 @@ def fetch_wikidata_english_it(limit: int = 1000) -> List[DictEntry]:
     per_class = max(1, limit // len(WIKIDATA_TECH_CLASSES))
     for cls in WIKIDATA_TECH_CLASSES:
         sparql = f"""
-        SELECT ?enLabel ?jaLabel WHERE {{
+        SELECT ?enLabel ?jaLabel ?yomi WHERE {{
           ?item wdt:P31 {cls} .
           ?item rdfs:label ?enLabel .
           FILTER(LANG(?enLabel) = "en")
           ?item rdfs:label ?jaLabel .
           FILTER(LANG(?jaLabel) = "ja")
+          OPTIONAL {{ ?item wdt:P1814 ?yomi . }}
         }}
         LIMIT {per_class}
         """
-        url = "https://query.wikidata.org/sparql?" + urllib.parse.urlencode(
-            {"query": sparql, "format": "json"}
-        )
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "application/sparql-results+json",
-            },
-        )
         try:
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            entries.extend(parse_wikidata_bindings(data.get("results", {}).get("bindings", [])))
+            bindings = fetch_wikidata_sparql(sparql, timeout=20)
+            entries.extend(parse_wikidata_bindings(bindings))
         except Exception as exc:
             print(f"[warn] Wikidata fetch skipped for {cls}: {exc}", file=sys.stderr)
     return entries
@@ -213,7 +204,7 @@ def _is_valid_english_it_word(word: str) -> bool:
     return (
         bool(word)
         and len(word) >= 2
-        and not word.startswith("Q")
+        and not is_wikidata_qid(word)
         and bool(_ASCII_WORD_RE.match(word))
         and any(ch.isalpha() for ch in word)
     )
