@@ -81,6 +81,18 @@ class TestEnglishReadingIt(unittest.TestCase):
             text = out.read_text(encoding="utf-8")
             self.assertIn("あんちぐらびてぃ\tAntigravity\t名詞\n", text)
 
+    def test_wikidata_qid_filter_keeps_q_words_like_qt(self):
+        from build_english_reading_it import parse_wikidata_bindings
+
+        bindings = [
+            {"enLabel": {"value": "Qt"}, "jaLabel": {"value": "キュート"}, "yomi": {"value": "きゅーと"}},
+            {"enLabel": {"value": "Q12345"}, "jaLabel": {"value": "テスト"}, "yomi": {"value": "てすと"}},
+        ]
+        entries = parse_wikidata_bindings(bindings)
+        pairs = {(r, w) for r, w, _ in entries}
+        self.assertIn(("きゅーと", "Qt"), pairs)
+        self.assertFalse(any(w == "Q12345" for _, w in pairs))
+
 
 if __name__ == "__main__":
     unittest.main()

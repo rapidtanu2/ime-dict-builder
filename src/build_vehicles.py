@@ -56,6 +56,8 @@ SEED_VEHICLES: List[Tuple[str, str]] = [
 
 def fetch_wikidata_vehicles(limit: int = 2000) -> List[DictEntry]:
     """Wikidata SPARQL (CC0) から自動車モデル・メーカーの読み付き表記を取得する."""
+    from common import fetch_wikidata_sparql, parse_wikidata_yomi_bindings
+
     entries: List[DictEntry] = []
     for class_id in ("wd:Q3231690", "wd:Q786820"):
         sparql = f"""
@@ -66,29 +68,7 @@ def fetch_wikidata_vehicles(limit: int = 2000) -> List[DictEntry]:
         }}
         LIMIT {limit}
         """
-        url = "https://query.wikidata.org/sparql?" + urllib.parse.urlencode(
-            {"query": sparql, "format": "json"}
-        )
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "application/sparql-results+json",
-            },
-        )
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-
-        for row in data.get("results", {}).get("bindings", []):
-            raw_label = row.get("itemLabel", {}).get("value", "")
-            raw_yomi = row.get("yomi", {}).get("value", "")
-            if not raw_label or raw_label.startswith("Q"):
-                continue
-            word = clean_word_label(raw_label)
-            reading = normalize_reading(raw_yomi)
-            if not word or not is_valid_reading(reading):
-                continue
-            entries.append((reading, word, "名詞"))
+        entries.extend(parse_wikidata_yomi_bindings(fetch_wikidata_sparql(sparql)))
     return entries
 
 
